@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find Roommate & Rooms – RoomiAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar - IDENTICAL on all pages -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="dashboard.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="dashboard.html" class="navbar-link">
+          <i data-lucide="layout-dashboard" style="width: 16px; height: 16px;"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="properties.html" class="navbar-link">
+          <i data-lucide="building" style="width: 16px; height: 16px;"></i>
+          <span>Properties</span>
+        </a>
+        <a href="ai-negotiation.html" class="navbar-link">
+          <i data-lucide="message-square" style="width: 16px; height: 16px;"></i>
+          <span>Negotiation</span>
+        </a>
+        <a href="roommate-match.html" class="navbar-link active">
+          <i data-lucide="users" style="width: 16px; height: 16px;"></i>
+          <span>Roommate Match</span>
+        </a>
+        <a href="relocation.html" class="navbar-link">
+          <i data-lucide="truck" style="width: 16px; height: 16px;"></i>
+          <span>Relocation</span>
+        </a>
+        <a href="chatbot.html" class="navbar-link">
+          <i data-lucide="bot" style="width: 16px; height: 16px;"></i>
+          <span>Chatbot</span>
+        </a>
+        <button type="button" id="logout" class="navbar-link" style="color: var(--color-danger);">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl);">
+    <section style="text-align: center; margin-bottom: var(--spacing-xl);">
+      <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--spacing-md);">Find My Roommate</h1>
+      <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary); max-width: 600px; margin: 0 auto var(--spacing-md);">
+        Simple flow for multiple users:
+      </p>
+      <ol style="color: var(--color-text-secondary); max-width: 500px; margin: 0 auto; text-align: left; list-style: decimal; list-style-position: inside; display: flex; flex-direction: column; gap: var(--spacing-xs);">
+        <li>Create profile: <strong style="color: var(--color-text-primary);">I need a roommate</strong> (post your room) or <strong style="color: var(--color-text-primary);">I need a room</strong> (find a place)</li>
+        <li>User 1 (need a roommate) posts rooms in <strong style="color: var(--color-text-primary);">Post a room</strong>. User 2 (need a room) finds them in <strong style="color: var(--color-text-primary);">Find a room</strong></li>
+        <li>Message the room owner from Find a room. Chat in <strong style="color: var(--color-text-primary);">Messages</strong></li>
+      </ol>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-lg);">
+      <button id="tabPostRoom" class="tabBtn btn btn-secondary">Post a room</button>
+      <button id="tabFindRoom" class="tabBtn btn btn-secondary">Find a room</button>
+      <button id="tabMessages" class="tabBtn btn btn-secondary">Messages</button>
+    </div>
+
+    <!-- Post a room (multiple rooms per user) -->
+    <div id="panelPostRoom" class="panel hidden">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-md); margin-bottom: var(--spacing-lg);">
+        <h2>Post your rooms to find a roommate</h2>
+        <button type="button" id="btnPostRoom" class="btn btn-success">
+          <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+          <span>Post a room</span>
+        </button>
+      </div>
+      <div id="myPostedRoomsList" style="display: flex; flex-direction: column; gap: var(--spacing-md); margin-bottom: var(--spacing-lg);">Loading…</div>
+      <p id="postRoomHint" style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+        Add one or more rooms. People looking for a room will see them in Find a room and can message you.
+      </p>
+    </div>
+
+    <!-- Find a room / Find a roommate -->
+    <div id="panelFindRoom" class="panel hidden">
+      <h2 id="findRoomTitle" style="margin-bottom: var(--spacing-sm);">Find a room</h2>
+      <p id="findRoomDesc" style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-md);">
+        Rooms posted by people looking for a roommate. View details and send a message if interested.
+      </p>
+      <div id="findRoomFilters" class="card" style="margin-bottom: var(--spacing-lg); display: flex; flex-wrap: wrap; gap: var(--spacing-md); align-items: center;">
+        <input type="text" id="filterRoomCity" placeholder="City" class="form-input" style="width: 160px; flex: 0 0 auto;" />
+        <input type="number" id="filterRoomMaxRent" placeholder="Max rent (₹)" class="form-input" style="width: 150px; flex: 0 0 auto;" />
+        <select id="filterRoomType" class="form-select" style="width: 160px; flex: 0 0 auto;">
+          <option value="">Room type</option>
+          <option value="shared">Shared</option>
+          <option value="private">Private</option>
+        </select>
+        <button type="button" id="btnFilterRooms" class="btn btn-primary">Filter</button>
+      </div>
+      <div id="roomsList" class="grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--spacing-lg);">Loading…</div>
+    </div>
+
+    <!-- Messages (chat: conversations list + thread + reply) -->
+    <div id="panelMessages" class="panel hidden">
+      <h2 class="text-xl font-semibold mb-2">Messages</h2>
+      <p class="text-slate-400 text-sm mb-4">Chat with room owners and others you've messaged.</p>
+      <div class="flex flex-col lg:flex-row gap-4 min-h-[420px]">
+        <div id="messagesConversationsWrap" class="lg:w-80 flex-shrink-0 glass rounded-2xl border border-slate-700/50 overflow-hidden flex flex-col">
+          <div class="p-3 border-b border-slate-700/50 font-medium text-slate-300">Conversations</div>
+          <div id="messagesConversationsList" class="flex-1 overflow-y-auto p-2 space-y-1">Loading…</div>
+        </div>
+        <div id="messagesChatWrap" class="flex-1 glass rounded-2xl border border-slate-700/50 flex flex-col min-h-0">
+          <div id="messagesChatHeader" class="p-3 border-b border-slate-700/50 hidden">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-sm);">
+              <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                <button type="button" id="btnMessagesBack" class="lg:hidden" style="color: var(--color-text-secondary);">← Back</button>
+                <span id="messagesChatWith" style="font-weight: var(--font-weight-medium);"></span>
+                <span id="messagesChatRoommate" style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-left: var(--spacing-xs);"></span>
+              </div>
+              <button type="button" id="btnVideoCall" class="btn btn-primary btn-sm" style="display: inline-flex;">
+                <i data-lucide="video" id="iconVideoCall" style="width: 16px; height: 16px;"></i>
+                <span>Video Call</span>
+              </button>
+            </div>
+            <div id="messagesVibeWrap" class="mt-2 text-sm hidden"></div>
+            <div id="connectionStatus" class="mt-2 text-xs hidden"></div>
+          </div>
+          <div id="messagesChatPlaceholder" class="flex-1 flex items-center justify-center text-slate-500 p-6">Select a conversation to open chat.</div>
+          <div id="messagesThread" class="flex-1 overflow-y-auto p-4 space-y-3 hidden"></div>
+          <div id="messagesReplyWrap" class="p-3 border-t border-slate-700/50 hidden">
+            <form id="formMessageReply" class="flex gap-2">
+              <input type="text" id="inputMessageReply" placeholder="Type a message…" class="flex-1 px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
+              <button type="submit" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-medium">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create profile (when no profile: for Find a room or Find a roommate) -->
+    <div id="createProfileSection" class="glass p-6 rounded-2xl mb-8 hidden">
+      <h2 class="text-lg font-semibold mb-2">Step 1: Create your profile</h2>
+      <p class="text-slate-400 text-sm mb-4">Choose one: <strong>I need a roommate</strong> (I have a room, post it) or <strong>I need a room</strong> (I'm looking for a place). Fill name, city, and preferences.</p>
+      <form id="createProfileForm" class="grid sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2 p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+          <label class="block text-sm font-medium text-slate-300 mb-2">I am</label>
+          <div class="flex flex-wrap gap-4">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="has_room" value="true" required class="rounded-full border-slate-600 bg-slate-800 text-fuchsia-500" id="hasRoomTrue" />
+              <span>I need a roommate — I have a room to post</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="has_room" value="false" class="rounded-full border-slate-600 bg-slate-800 text-fuchsia-500" id="hasRoomFalse" />
+              <span>I need a room — I'm looking for a place</span>
+            </label>
+          </div>
+        </div>
+        <div id="roomDetailsSection" class="sm:col-span-2 p-4 rounded-xl bg-emerald-900/20 border border-emerald-700/50 hidden">
+          <h3 class="text-sm font-semibold text-emerald-300 mb-3">Room details</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <input type="text" name="room_address" placeholder="Area / Landmark / Locality" class="sm:col-span-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+            <input type="number" name="room_rent" placeholder="Rent (₹/month)" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+            <select name="room_type" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700">
+              <option value="">Room type</option>
+              <option value="shared">Shared room</option>
+              <option value="private">Private room</option>
+            </select>
+            <input type="text" name="room_amenities" placeholder="Amenities (comma: AC, wifi)" class="sm:col-span-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+            <textarea name="room_description" placeholder="Short description" rows="2" class="sm:col-span-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700"></textarea>
+          </div>
+        </div>
+        <input type="text" name="name" placeholder="Name" required class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <input type="number" name="age" placeholder="Age" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <input type="text" name="city" placeholder="City" required class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <input type="number" name="budget_min" placeholder="Budget min" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <input type="number" name="budget_max" placeholder="Budget max" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <select name="sleep_schedule" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700"><option value="">Sleep</option><option value="early_bird">Early bird</option><option value="night_owl">Night owl</option><option value="flexible">Flexible</option></select>
+        <select name="food_habit" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700"><option value="">Food</option><option value="veg">Veg</option><option value="non_veg">Non-veg</option><option value="eggetarian">Eggetarian</option></select>
+        <select name="cleanliness" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700"><option value="">Cleanliness</option><option value="minimal">Minimal</option><option value="moderate">Moderate</option><option value="strict">Strict</option></select>
+        <select name="work_hours" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700"><option value="">Work</option><option value="wfh">WFH</option><option value="office">Office</option><option value="hybrid">Hybrid</option></select>
+        <input type="text" name="music_preference" placeholder="Music preference" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <label class="flex items-center gap-2"><input type="checkbox" name="smoking" /> Smoking OK</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="drinking" /> Drinking OK</label>
+        <input type="text" name="personality" placeholder="Personality (comma)" class="sm:col-span-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <input type="text" name="interests" placeholder="Interests (comma)" class="sm:col-span-2 px-4 py-2 rounded-xl bg-slate-800 border border-slate-700" />
+        <button type="submit" class="sm:col-span-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500">Save profile (Step 1 done)</button>
+      </form>
+    </div>
+
+    <!-- Modal: 3 questions -->
+    <div id="modalQuestions" class="modal-overlay hidden">
+      <div class="modal-content" style="padding: var(--spacing-xl);">
+        <h2 style="margin-bottom: var(--spacing-sm);">3 quick questions</h2>
+        <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-sm);">
+          Helps you and the owner see if you're a good fit.
+        </p>
+        <p id="vibeThenMessageNote" style="font-size: var(--font-size-sm); color: var(--color-success); margin-bottom: var(--spacing-md); display: none;">
+          After submitting, you'll send your message to the room owner.
+        </p>
+        <p id="vibeThenLikeNote" style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-md);">
+          Then you can send a Like (or contact & video call if already matched).
+        </p>
+        <form id="formQuestions">
+          <div id="questionsContainer" style="display: flex; flex-direction: column; gap: var(--spacing-md); margin-bottom: var(--spacing-lg);"></div>
+          <div style="display: flex; gap: var(--spacing-md);">
+            <button type="submit" class="btn btn-primary">Submit</button>
+            <button type="button" id="btnCancelQuestions" class="btn btn-secondary">Cancel</button>
+          </div>
+        </form>
+        <div id="afterQuestions" class="hidden">
+          <p style="color: var(--color-success); font-weight: var(--font-weight-medium); margin-bottom: var(--spacing-md);">
+            Done. Next step:
+          </p>
+          <div id="afterQuestionsActions"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Room detail -->
+    <div id="modalRoomDetail" class="modal-overlay hidden">
+      <div class="modal-content" style="padding: var(--spacing-xl);">
+        <h2 id="roomDetailTitle" style="margin-bottom: var(--spacing-md);"></h2>
+        <div id="roomDetailBody" style="color: var(--color-text-primary); display: flex; flex-direction: column; gap: var(--spacing-sm); margin-bottom: var(--spacing-md);"></div>
+        <div id="roomDetailActions" style="display: flex; flex-wrap: gap: var(--spacing-md);"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Video Call -->
+    <div id="modalVideoCall" class="modal-overlay hidden" style="z-index: 400;">
+      <div class="modal-content" style="max-width: 90vw; width: 100%; height: 90vh; padding: 0; display: flex; flex-direction: column; background: #000;">
+        <div style="flex: 1; position: relative; display: flex; align-items: center; justify-content: center;">
+          <video id="remoteVideo" autoplay playsinline style="width: 100%; height: 100%; object-fit: contain; background: #1a1a1a;"></video>
+          <video id="localVideo" autoplay muted playsinline style="position: absolute; bottom: 20px; right: 20px; width: 200px; height: 150px; border-radius: var(--radius-md); object-fit: cover; background: #1a1a1a; border: 2px solid var(--color-primary);"></video>
+          <div id="videoCallStatus" style="position: absolute; top: 20px; left: 20px; padding: var(--spacing-sm) var(--spacing-md); background: rgba(0,0,0,0.7); color: white; border-radius: var(--radius-md);">
+            <span id="callStatusText">Connecting...</span>
+          </div>
+        </div>
+        <div style="padding: var(--spacing-lg); background: rgba(0,0,0,0.9); display: flex; justify-content: center; gap: var(--spacing-md);">
+          <button type="button" id="btnToggleMic" class="btn btn-secondary">
+            <i data-lucide="mic" id="micIcon" style="width: 20px; height: 20px;"></i>
+          </button>
+          <button type="button" id="btnToggleCamera" class="btn btn-secondary">
+            <i data-lucide="video" id="cameraIcon" style="width: 20px; height: 20px;"></i>
+          </button>
+          <button type="button" id="btnEndCall" class="btn btn-danger">
+            <i data-lucide="phone-off" style="width: 20px; height: 20px;"></i>
+            <span>End Call</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Modal: Incoming Video Call -->
+    <div id="modalIncomingCall" class="modal-overlay hidden" style="z-index: 500;">
+      <div class="modal-content" style="max-width: 400px; text-align: center; padding: var(--spacing-xl);">
+        <h2 style="margin-bottom: var(--spacing-md);">Incoming Video Call</h2>
+        <p id="incomingCallFrom" style="margin-bottom: var(--spacing-lg); color: var(--color-text-secondary);"></p>
+        <div style="display: flex; gap: var(--spacing-md); justify-content: center;">
+          <button type="button" id="btnAcceptCall" class="btn btn-success">
+            <i data-lucide="phone" style="width: 20px; height: 20px;"></i>
+            <span>Accept</span>
+          </button>
+          <button type="button" id="btnRejectCall" class="btn btn-danger">
+            <i data-lucide="phone-off" style="width: 20px; height: 20px;"></i>
+            <span>Reject</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Post / Edit room (like Properties modal) -->
+    <div id="modalRoom" class="modal-overlay hidden">
+      <div class="modal-content" style="padding: var(--spacing-xl);">
+        <h2 id="modalRoomTitle" style="margin-bottom: var(--spacing-lg);">Post a room</h2>
+        <form id="formRoom" style="display: flex; flex-direction: column; gap: var(--spacing-lg);">
+          <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+            <div class="form-group">
+              <label class="form-label">Title (optional)</label>
+              <input type="text" id="formRoomTitle" class="form-input" placeholder="e.g. Cozy room near metro" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">City *</label>
+              <input type="text" id="formRoomCity" required class="form-input" placeholder="e.g. Bangalore" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Area / Landmark / Locality *</label>
+              <input type="text" id="formRoomAddress" required class="form-input" placeholder="e.g. Koramangala 5th Block" />
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md);">
+              <div class="form-group">
+                <label class="form-label">Rent (₹/month) *</label>
+                <input type="number" id="formRoomRent" required min="0" class="form-input" placeholder="15000" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Room type *</label>
+                <select id="formRoomType" required class="form-select">
+                  <option value="shared">Shared room</option>
+                  <option value="private">Private room</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Amenities (comma-separated)</label>
+              <input type="text" id="formRoomAmenities" class="form-input" placeholder="AC, wifi, attached_bathroom" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea id="formRoomDescription" rows="3" class="form-textarea" placeholder="Short description of the room and locality"></textarea>
+            </div>
+            <p style="font-size: var(--font-size-sm); color: var(--color-text-muted);">
+              Your name, city, and preferences are taken from your profile. Edit profile if needed.
+            </p>
+          </div>
+          <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-md);">
+            <button type="submit" id="btnSubmitRoom" class="btn btn-success">Save room</button>
+            <button type="button" id="btnCancelRoom" class="btn btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    lucide.createIcons();
+    
+    // Ensure Video Call button exists and is initialized
+    const btnVideoCallCheck = document.getElementById('btnVideoCall');
+    if (!btnVideoCallCheck) {
+      console.error('Video Call button not found in DOM!');
+    } else {
+      console.log('Video Call button found and initialized');
+    }
+    
+    if (!redirectIfNotLoggedIn()) void 0;
+    document.getElementById('logout').onclick = () => { clearToken(); window.location.href = 'index.html'; };
+
+    const tabs = { postRoom: 'tabPostRoom', findRoom: 'tabFindRoom', messages: 'tabMessages' };
+    const panels = { postRoom: 'panelPostRoom', findRoom: 'panelFindRoom', messages: 'panelMessages' };
+
+    let myProfile = null;
+    let questionsContext = { roommateId: null, userId: null, matchId: null, afterSubmitMessage: null };
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    async function openQuestionsModal(roommateId, userId, matchId, otherRoommateId, conversationId = null) {
+      questionsContext = { roommateId, userId, matchId, otherRoommateId: otherRoommateId || roommateId, conversationId };
+      try {
+        const check = await api('GET', '/compatibility-answers/check?roommate_id=' + encodeURIComponent(roommateId));
+        if (check.answered) {
+          showAfterQuestions(roommateId, userId, matchId);
+          return;
+        }
+      } catch (_) {}
+      const { questions } = await api('GET', '/compatibility-questions');
+      const container = document.getElementById('questionsContainer');
+      container.innerHTML = questions.map(q => `
+        <div>
+          <label class="form-label">${escapeHtml(q.text)}</label>
+          <select name="${escapeHtml(q.id)}" class="form-select">
+            <option value="">Select</option>
+            ${(q.options || []).map(o => '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>').join('')}
+          </select>
+        </div>
+      `).join('');
+      document.getElementById('formQuestions').classList.remove('hidden');
+      document.getElementById('afterQuestions').classList.add('hidden');
+      document.getElementById('vibeThenMessageNote').classList.add('hidden');
+      document.getElementById('vibeThenLikeNote').classList.remove('hidden');
+      document.getElementById('modalQuestions').classList.remove('hidden');
+    }
+
+    function showAfterQuestions(roommateId, userId, matchId) {
+      document.getElementById('formQuestions').classList.add('hidden');
+      const after = document.getElementById('afterQuestions');
+      const actions = document.getElementById('afterQuestionsActions');
+      after.classList.remove('hidden');
+      if (matchId) {
+        actions.innerHTML = '<a href="video-call.html?match_id=' + encodeURIComponent(matchId) + '" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 font-medium inline-block">Contact & Video call</a>';
+      } else {
+        actions.innerHTML = '<button type="button" class="likeAfterQuestions px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 font-medium" data-user-id="' + userId + '">Send Like</button>';
+        actions.querySelector('.likeAfterQuestions').onclick = async () => {
+          try {
+            const res = await api('POST', '/roommate-match/like', { liked_user_id: userId });
+            if (res.match) alert('It\'s a match! You can connect and get contact & video call.');
+            else alert('Like sent. If they like you back, you can connect.');
+            document.getElementById('modalQuestions').classList.add('hidden');
+            loadRooms();
+          } catch (e) { alert(e.message); }
+        };
+      }
+    }
+
+    document.getElementById('formQuestions').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const answers = {};
+      fd.forEach((v, k) => { if (k.startsWith('q')) answers[k] = v; });
+      const result = await api('POST', '/compatibility-answers', { roommate_id: questionsContext.roommateId, answers });
+      const pending = questionsContext.afterSubmitMessage;
+      document.getElementById('modalQuestions').classList.add('hidden');
+      document.getElementById('modalQuestions').classList.remove('flex');
+      
+      // If connection became active, auto-open chat
+      if (result.just_activated && result.conversation_id) {
+        // Switch to Messages tab and open conversation
+        setActiveTab('messages');
+        setTimeout(() => {
+          const otherUserId = questionsContext.userId;
+          openConversation(result.conversation_id, otherUserId);
+        }, 300);
+      } else if (questionsContext.conversationId && currentConversationId === questionsContext.conversationId) {
+        // If we're already in this conversation, refresh it to show updated status
+        setTimeout(() => {
+          openConversation(questionsContext.conversationId, questionsContext.userId);
+        }, 500);
+      }
+      
+      if (pending) {
+        questionsContext.afterSubmitMessage = null;
+        doSendMessageToOwner(pending.ownerId, pending.ownerName, pending.roomTitle);
+        return;
+      }
+      showAfterQuestions(questionsContext.roommateId, questionsContext.userId, questionsContext.matchId);
+    };
+    document.getElementById('btnCancelQuestions').onclick = () => {
+      document.getElementById('modalQuestions').classList.add('hidden');
+    };
+
+    function setActiveTab(key) {
+      document.querySelectorAll('.tabBtn').forEach(b => { 
+        b.classList.remove('btn-primary'); 
+        b.classList.add('btn-secondary'); 
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      const btn = document.getElementById(tabs[key]);
+      const panel = document.getElementById(panels[key]);
+      if (btn) { 
+        btn.classList.remove('btn-secondary'); 
+        btn.classList.add('btn-primary'); 
+      }
+      if (panel) panel.classList.remove('hidden');
+      if (key === 'postRoom') loadMyPostedRooms();
+      if (key === 'findRoom') loadRooms();
+      if (key === 'messages') loadConversations();
+    }
+
+    const url = new URL(window.location.href);
+    const tabParam = url.searchParams.get('tab');
+    if (tabParam === 'findroom') setActiveTab('findRoom');
+    else if (tabParam === 'messages') setActiveTab('messages');
+    else setActiveTab('postRoom');
+
+    document.getElementById('tabPostRoom').onclick = () => setActiveTab('postRoom');
+    document.getElementById('tabFindRoom').onclick = () => setActiveTab('findRoom');
+    document.getElementById('tabMessages').onclick = () => setActiveTab('messages');
+
+    async function fetchMyProfile() {
+      try {
+        myProfile = await api('GET', '/roommates/me');
+        return myProfile;
+      } catch (e) {
+        myProfile = null;
+        return null;
+      }
+    }
+
+    const modalRoom = document.getElementById('modalRoom');
+    const formRoom = document.getElementById('formRoom');
+    document.getElementById('btnPostRoom').onclick = async () => {
+      const profile = await fetchMyProfile();
+      if (!profile) {
+        document.getElementById('createProfileSection').classList.remove('hidden');
+        document.getElementById('hasRoomTrue').checked = true;
+        document.getElementById('hasRoomFalse').checked = false;
+        document.getElementById('roomDetailsSection').classList.remove('hidden');
+        document.getElementById('createProfileSection').scrollIntoView();
+        return;
+      }
+      if (!profile.has_room) {
+        document.getElementById('createProfileSection').classList.remove('hidden');
+        document.getElementById('hasRoomTrue').checked = true;
+        document.getElementById('hasRoomFalse').checked = false;
+        document.getElementById('roomDetailsSection').classList.remove('hidden');
+        document.getElementById('createProfileSection').scrollIntoView();
+        return;
+      }
+      document.getElementById('modalRoomTitle').textContent = 'Post a room';
+      document.getElementById('formRoomTitle').value = '';
+      document.getElementById('formRoomCity').value = profile.city || '';
+      document.getElementById('formRoomAddress').value = '';
+      document.getElementById('formRoomRent').value = '';
+      document.getElementById('formRoomType').value = 'shared';
+      document.getElementById('formRoomAmenities').value = '';
+      document.getElementById('formRoomDescription').value = '';
+      modalRoom.classList.remove('hidden');
+    };
+    document.getElementById('btnCancelRoom').onclick = () => { modalRoom.classList.add('hidden'); };
+
+    formRoom.onsubmit = async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('formRoomTitle').value.trim() || null,
+        city: document.getElementById('formRoomCity').value.trim(),
+        address: document.getElementById('formRoomAddress').value.trim() || null,
+        rent: parseFloat(document.getElementById('formRoomRent').value) || 0,
+        room_type: document.getElementById('formRoomType').value || null,
+        amenities: (document.getElementById('formRoomAmenities').value || '').split(',').map(s => s.trim()).filter(Boolean),
+        description: document.getElementById('formRoomDescription').value.trim() || null,
+      };
+      try {
+        await api('POST', '/roommate-match/posted-rooms', payload);
+        modalRoom.classList.add('hidden');
+        loadMyPostedRooms();
+      } catch (err) {
+        alert(err.message || 'Failed to save room');
+      }
+    };
+
+    async function loadMyPostedRooms() {
+      const listEl = document.getElementById('myPostedRoomsList');
+      try {
+        const rooms = await api('GET', '/roommate-match/posted-rooms/my');
+        if (!rooms || rooms.length === 0) {
+          listEl.innerHTML = '<p class="text-slate-400">You have not posted any room yet. Click "+ Post a room" to add one.</p>';
+          return;
+        }
+        listEl.innerHTML = rooms.map(r => `
+          <div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-md);">
+            <div>
+              <div style="font-weight: var(--font-weight-medium); margin-bottom: var(--spacing-xs);">${escapeHtml(r.title || r.address || 'Room')}</div>
+              <div style="font-size: var(--font-size-sm); color: var(--color-text-secondary);">
+                ${escapeHtml(r.city)}${r.address ? ' · ' + escapeHtml(r.address) : ''} · ${formatPrice(r.rent)}/mo
+              </div>
+              ${(r.amenities && r.amenities.length) ? '<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-xs); margin-top: var(--spacing-xs);">' + r.amenities.map(a => '<span class="badge">' + escapeHtml(a) + '</span>').join('') + '</div>' : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        listEl.innerHTML = '<p class="text-red-400">Could not load your rooms.</p>';
+      }
+    }
+
+    async function loadRooms() {
+      const listEl = document.getElementById('roomsList');
+      document.getElementById('findRoomTitle').textContent = 'Find a room';
+      document.getElementById('findRoomDesc').textContent = 'Rooms posted by people looking for a roommate. View details and send a message if interested.';
+      document.getElementById('findRoomFilters').classList.remove('hidden');
+      const city = document.getElementById('filterRoomCity').value.trim() || '';
+      const maxRent = document.getElementById('filterRoomMaxRent').value ? parseFloat(document.getElementById('filterRoomMaxRent').value) : null;
+      const roomType = document.getElementById('filterRoomType').value || '';
+      const params = new URLSearchParams();
+      if (city) params.set('city', city);
+      if (maxRent != null) params.set('max_rent', maxRent);
+      if (roomType) params.set('room_type', roomType);
+      const path = '/roommate-match/posted-rooms' + (params.toString() ? '?' + params.toString() : '');
+      try {
+        const list = await api('GET', path);
+        if (!list || list.length === 0) {
+          listEl.innerHTML = '<p class="text-slate-400">No rooms posted yet. Try different filters.</p>';
+          return;
+        }
+        listEl.innerHTML = list.map(r => `
+          <div class="card card-hover">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md);">
+              <div style="font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); color: var(--color-success);">
+                ${formatPrice(r.rent || 0)}<span style="color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal);">/mo</span>
+              </div>
+              ${r.room_type ? `<span class="badge">${escapeHtml(r.room_type)}</span>` : ''}
+            </div>
+            <div style="font-weight: var(--font-weight-medium); margin-bottom: var(--spacing-xs);">${escapeHtml(r.title || r.address || 'Room')}</div>
+            <div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-xs);">
+              ${escapeHtml(r.city)}${r.address ? ' · ' + escapeHtml(r.address) : ''}
+            </div>
+            <div style="font-size: var(--font-size-xs); color: var(--color-text-muted); margin-bottom: var(--spacing-sm);">
+              ${r.owner_name ? 'By ' + escapeHtml(r.owner_name) : ''}
+            </div>
+            ${(r.amenities && r.amenities.length) ? `<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-xs); margin-bottom: var(--spacing-sm);">${r.amenities.map(a => `<span class="badge">${escapeHtml(a)}</span>`).join('')}</div>` : ''}
+            ${r.description ? `<p style="color: var(--color-text-muted); font-size: var(--font-size-sm); margin-bottom: var(--spacing-md); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${escapeHtml(r.description)}</p>` : ''}
+            <div style="margin-top: auto; padding-top: var(--spacing-md); border-top: 1px solid var(--color-border); display: flex; gap: var(--spacing-sm);">
+              <button type="button" class="viewPostedRoomBtn btn btn-secondary btn-sm" style="flex: 1;" data-id="${r.id}" data-title="${escapeHtml(r.title || r.address || '')}" data-city="${escapeHtml(r.city || '')}" data-address="${escapeHtml(r.address || '')}" data-rent="${r.rent}" data-type="${escapeHtml(r.room_type || '')}" data-amenities="${(r.amenities || []).join(', ')}" data-desc="${escapeHtml((r.description || '').substring(0, 300))}" data-owner-id="${r.owner_id}" data-owner-name="${escapeHtml(r.owner_name || '')}" data-owner-roommate-id="${r.owner_roommate_id || ''}">View details</button>
+              <button type="button" class="sendMsgToOwnerBtn btn btn-success btn-sm" data-owner-id="${r.owner_id}" data-owner-name="${escapeHtml(r.owner_name || '')}" data-title="${escapeHtml(r.title || r.address || '')}" data-owner-roommate-id="${r.owner_roommate_id || ''}">Message</button>
+            </div>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('.viewPostedRoomBtn').forEach(btn => {
+          btn.onclick = () => {
+            const d = btn.dataset;
+            document.getElementById('roomDetailTitle').textContent = (d.title || 'Room') + ' · ' + formatPrice(parseFloat(d.rent) || 0) + '/mo';
+            document.getElementById('roomDetailBody').innerHTML = '<p><strong>' + d.title + '</strong></p><p class="text-slate-400">' + d.city + (d.address ? ' · ' + d.address : '') + '</p>' + (d.type ? '<p>Type: ' + d.type + '</p>' : '') + (d.amenities ? '<p>Amenities: ' + d.amenities + '</p>' : '') + (d.desc ? '<p class="text-slate-400 mt-2">' + d.desc + '</p>' : '') + (d.ownerName ? '<p class="text-slate-500 mt-2">Posted by ' + d.ownerName + '</p>' : '');
+            document.getElementById('roomDetailActions').innerHTML = '<button type="button" class="sendMsgFromDetailBtn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-medium">Send message</button>';
+            document.getElementById('modalRoomDetail').classList.remove('hidden');
+            const sendBtn = document.getElementById('roomDetailActions').querySelector('.sendMsgFromDetailBtn');
+            if (sendBtn) sendBtn.onclick = () => { document.getElementById('modalRoomDetail').classList.add('hidden'); sendMessageToOwner(d.ownerId, d.ownerName, d.title, d.ownerRoommateId || null); };
+          };
+        });
+        listEl.querySelectorAll('.sendMsgToOwnerBtn').forEach(btn => {
+          btn.onclick = () => sendMessageToOwner(btn.dataset.ownerId, btn.dataset.ownerName, btn.dataset.title, btn.dataset.ownerRoommateId || null);
+        });
+      } catch (e) {
+        listEl.innerHTML = '<p class="text-red-400">Could not load rooms. ' + (e.message || '') + '</p>';
+      }
+    }
+
+    async function doSendMessageToOwner(ownerId, ownerName, roomTitle) {
+      const msg = prompt('Send a message to ' + (ownerName || 'the owner') + (roomTitle ? ' about "' + roomTitle + '"' : '') + ':\n\n', 'Hi, I am interested in your room. Can we discuss?');
+      if (msg === null) return;
+      try {
+        const res = await api('POST', '/roommate-match/messages/send', { receiver_id: ownerId, message: msg || 'Hi, I am interested in your room.' });
+        alert('Message sent! You can continue the conversation in Messages.');
+        if (res && res.conversation_id) {
+          setActiveTab('messages');
+          loadConversations().then(() => openConversation(res.conversation_id));
+        }
+      } catch (e) {
+        alert(e.message || 'Failed to send message');
+      }
+    }
+
+    async function openVibeQuestionsForMessage(ownerRoommateId, ownerId, ownerName, roomTitle) {
+      // Find conversation_id if exists
+      let conversationId = null;
+      try {
+        const convs = await api('GET', '/roommate-match/messages/conversations');
+        const conv = convs.find(c => c.other_user_id === ownerId);
+        if (conv) conversationId = conv.conversation_id;
+      } catch (_) {}
+      
+      questionsContext = { 
+        roommateId: ownerRoommateId, 
+        userId: ownerId, 
+        matchId: null, 
+        afterSubmitMessage: { ownerId, ownerName, roomTitle },
+        conversationId: conversationId,
+      };
+      try {
+        const check = await api('GET', '/compatibility-answers/check?roommate_id=' + encodeURIComponent(ownerRoommateId));
+        if (check.answered) {
+          doSendMessageToOwner(ownerId, ownerName, roomTitle);
+          return;
+        }
+      } catch (_) {}
+      const { questions } = await api('GET', '/compatibility-questions');
+      const container = document.getElementById('questionsContainer');
+      container.innerHTML = questions.map(q => `
+        <div>
+          <label class="form-label">${escapeHtml(q.text)}</label>
+          <select name="${escapeHtml(q.id)}" class="form-select">
+            <option value="">Select</option>
+            ${(q.options || []).map(o => '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>').join('')}
+          </select>
+        </div>
+      `).join('');
+      document.getElementById('formQuestions').classList.remove('hidden');
+      document.getElementById('afterQuestions').classList.add('hidden');
+      document.getElementById('vibeThenMessageNote').classList.remove('hidden');
+      document.getElementById('vibeThenLikeNote').classList.add('hidden');
+      document.getElementById('modalQuestions').classList.remove('hidden');
+    }
+
+    async function sendMessageToOwner(ownerId, ownerName, roomTitle, ownerRoommateId) {
+      if (ownerRoommateId) {
+        openVibeQuestionsForMessage(ownerRoommateId, ownerId, ownerName, roomTitle);
+        return;
+      }
+      doSendMessageToOwner(ownerId, ownerName, roomTitle);
+    }
+    document.getElementById('btnFilterRooms').onclick = () => loadRooms();
+
+    async function connectRoommate(roommateId, userId, vibeScore) {
+      if (vibeScore < 80) {
+        alert('Connect is only available for vibe scores >= 80%. Your score: ' + vibeScore + '%');
+        return;
+      }
+      const msg = prompt('Connect with this user? (Vibe: ' + vibeScore + '%)\n\nOptional message:', '');
+      if (msg === null) return;
+      try {
+        await api('POST', '/roommate-match/connect', { roommate_id: roommateId, message: msg || null });
+        alert('Connection request sent! They will see your message in Messages.');
+        loadRooms();
+        loadConversations();
+      } catch (e) { alert(e.message || 'Failed to connect'); }
+    }
+
+    let currentUserId = null;
+    let currentConversationId = null;
+    let currentThreadMessages = [];
+    let currentConnectionId = null;
+    let currentOtherUserId = null;
+    let currentOtherRoommateId = null;
+    let currentOtherUserName = null;
+    let chatWebSocket = null;
+    let videoWebSocket = null;
+
+    async function loadConversations() {
+      const listEl = document.getElementById('messagesConversationsList');
+      try {
+        if (currentUserId == null) {
+          const me = await api('GET', '/auth/me');
+          currentUserId = me?.id || null;
+        }
+        const list = await api('GET', '/roommate-match/messages/conversations');
+        if (!list || list.length === 0) {
+          listEl.innerHTML = '<p class="text-slate-400 p-3">No conversations yet. Message a room owner from Find a room to start chatting.</p>';
+          return;
+        }
+        listEl.innerHTML = list.map(c => {
+          const unreadBadge = c.unread ? '<span class="ml-1 w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>' : '';
+          const vibe = c.vibe_score != null ? Math.round(c.vibe_score) + '%' : '';
+          return `<button type="button" class="conversation-item w-full text-left px-3 py-3 rounded-xl hover:bg-slate-700/50 flex flex-col gap-0.5 ${currentConversationId === c.conversation_id ? 'bg-slate-700/70' : ''}" data-conversation-id="${escapeHtml(c.conversation_id)}" data-other-user-id="${escapeHtml(c.other_user_id || '')}">
+            <div class="flex items-center justify-between"><span class="font-medium text-slate-200 truncate">${escapeHtml(c.other_user_name || 'User')}</span>${unreadBadge}</div>
+            <div class="text-sm text-slate-400 truncate">${c.roommate_name ? escapeHtml(c.roommate_name) + (vibe ? ' · ' + vibe : '') : ''}</div>
+            <div class="text-xs text-slate-500 truncate">${c.last_message ? escapeHtml(c.last_message) : '—'}</div>
+          </button>`;
+        }).join('');
+        listEl.querySelectorAll('.conversation-item').forEach(btn => { btn.onclick = () => openConversation(btn.dataset.conversationId, btn.dataset.otherUserId || null); });
+      } catch (e) {
+        listEl.innerHTML = '<p class="text-red-400 p-3">Could not load conversations.</p>';
+      }
+    }
+
+    async function openConversation(conversationId, otherUserId) {
+      // Close existing WebSocket connections
+      if (chatWebSocket) {
+        chatWebSocket.close();
+        chatWebSocket = null;
+      }
+      if (videoWebSocket) {
+        videoWebSocket.close();
+        videoWebSocket = null;
+      }
+      
+      currentConversationId = conversationId;
+      currentOtherUserId = otherUserId;
+      currentConnectionId = null;
+      
+      document.getElementById('messagesChatPlaceholder').classList.add('hidden');
+      document.getElementById('messagesThread').classList.remove('hidden');
+      document.getElementById('messagesThread').innerHTML = '<p style="color: var(--color-text-secondary);">Loading…</p>';
+      document.getElementById('messagesChatHeader').classList.remove('hidden');
+      document.getElementById('messagesReplyWrap').classList.remove('hidden');
+      
+      // Always show Video Call button when a conversation is open
+      const btnVideoCall = document.getElementById('btnVideoCall');
+      if (btnVideoCall) {
+        btnVideoCall.classList.remove('hidden');
+        btnVideoCall.style.display = 'inline-flex';
+        lucide.createIcons();
+      }
+      
+      const vibeWrap = document.getElementById('messagesVibeWrap');
+      const statusWrap = document.getElementById('connectionStatus');
+      vibeWrap.classList.add('hidden');
+      vibeWrap.innerHTML = '';
+      statusWrap.classList.add('hidden');
+      statusWrap.innerHTML = '';
+      
+      try {
+        const messages = await api('GET', '/roommate-match/messages/conversation/' + encodeURIComponent(conversationId));
+        currentThreadMessages = messages || [];
+        const list = await api('GET', '/roommate-match/messages/conversations');
+        const conv = (list || []).find(c => c.conversation_id === conversationId);
+        const uid = otherUserId || conv?.other_user_id;
+        currentOtherUserId = uid;
+        currentOtherUserName = conv?.other_user_name || 'User';
+        
+        // Get roommate_id from messages (first message with roommate_id)
+        try {
+          const messages = await api('GET', '/roommate-match/messages/conversation/' + encodeURIComponent(conversationId));
+          const msgWithRoommate = (messages || []).find(m => m.roommate_id);
+          currentOtherRoommateId = msgWithRoommate?.roommate_id || null;
+        } catch (_) {
+          currentOtherRoommateId = null;
+        }
+        
+        document.getElementById('messagesChatWith').textContent = conv?.other_user_name || 'Chat';
+        document.getElementById('messagesChatRoommate').textContent = conv?.roommate_name ? '· ' + conv.roommate_name : '';
+        
+        // Always enable video call - no questions required
+        if (uid) {
+          try {
+            // Try to get connection info (for WebSocket room ID)
+            let connStatus = null;
+            try {
+              connStatus = await api('GET', '/roommate-match/connection-by-conversation/' + encodeURIComponent(conversationId));
+            } catch (_) {
+              try {
+                connStatus = await api('GET', '/roommate-match/connection-status/' + encodeURIComponent(uid));
+              } catch (_) {}
+            }
+            
+            currentConnectionId = connStatus?.connection_id || conversationId;
+            
+            // Always show connected status
+            statusWrap.innerHTML = '<span style="color: var(--color-success);">✓ Chat & Video Call enabled</span>';
+            statusWrap.classList.remove('hidden');
+            
+            // Always connect WebSocket for chat and video
+            const wsRoomId = connStatus?.connection_id || conversationId;
+            connectChatWebSocket(wsRoomId);
+            connectVideoWebSocket(wsRoomId);
+            
+            // Show vibe info
+            try {
+              const vibe = await api('GET', '/roommate-match/vibe-with/' + encodeURIComponent(uid));
+              if (vibe && vibe.answered) {
+                let html = '<div style="border-radius: var(--radius-lg); background: var(--color-bg-secondary); padding: var(--spacing-sm); border: 1px solid var(--color-border);"><span style="color: var(--color-success); font-weight: var(--font-weight-medium);">Vibe check</span>';
+                if (vibe.vibe_score != null) html += ' <span style="color: var(--color-text-primary);">' + Math.round(vibe.vibe_score) + '% match</span>';
+                const ans = vibe.answers && typeof vibe.answers === 'object';
+                if (ans && Object.keys(vibe.answers).length) html += '<ul style="margin-top: var(--spacing-xs); color: var(--color-text-secondary); display: flex; flex-direction: column; gap: 2px;">' + Object.entries(vibe.answers).map(([k, v]) => '<li style="font-size: var(--font-size-xs);">' + escapeHtml(String(k)) + ': ' + escapeHtml(String(v || '')) + '</li>').join('') + '</ul>';
+                html += '</div>';
+                vibeWrap.innerHTML = html;
+                vibeWrap.classList.remove('hidden');
+              }
+            } catch (_) {}
+          } catch (e) {
+            console.error('Failed to check connection status:', e);
+          }
+        }
+        
+        renderMessages();
+        loadConversations();
+      } catch (e) {
+        document.getElementById('messagesThread').innerHTML = '<p style="color: var(--color-danger);">Could not load chat.</p>';
+      }
+    }
+    
+    function renderMessages() {
+      const myId = currentUserId;
+      const threadEl = document.getElementById('messagesThread');
+      if (currentThreadMessages.length === 0) {
+        threadEl.innerHTML = '<p style="color: var(--color-text-secondary);">No messages yet.</p>';
+        return;
+      }
+      threadEl.innerHTML = currentThreadMessages.map(m => {
+        const isMe = m.sender_id === myId;
+        const time = new Date(m.created_at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+        return `<div style="display: flex; ${isMe ? 'justify-content: flex-end;' : 'justify-content: flex-start;'} margin-bottom: var(--spacing-md);">
+          <div style="max-width: 80%; padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-lg); ${isMe ? 'background: var(--color-primary); color: var(--color-text-inverse); border-bottom-right-radius: 4px;' : 'background: var(--color-bg-secondary); color: var(--color-text-primary); border-bottom-left-radius: 4px;'}">
+            ${m.message ? '<p style="font-size: var(--font-size-sm); margin: 0;">' + escapeHtml(m.message) + '</p>' : ''}
+            ${m.vibe_score != null ? '<p style="font-size: var(--font-size-xs); opacity: 0.8; margin-top: var(--spacing-xs);">Vibe ' + Math.round(m.vibe_score) + '%</p>' : ''}
+            <p style="font-size: var(--font-size-xs); opacity: 0.7; margin-top: var(--spacing-xs); margin-bottom: 0;">${time}</p>
+          </div>
+        </div>`;
+      }).join('');
+      threadEl.scrollTop = threadEl.scrollHeight;
+    }
+    
+    function connectChatWebSocket(connectionId) {
+      if (chatWebSocket) return;
+      
+      const token = getToken();
+      if (!token) return;
+      
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/chat/${connectionId}?token=${encodeURIComponent(token)}`;
+      
+      chatWebSocket = new WebSocket(wsUrl);
+      
+      chatWebSocket.onopen = () => {
+        console.log('Chat WebSocket connected');
+      };
+      
+      chatWebSocket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'new_message') {
+          currentThreadMessages.push({
+            id: data.message_id,
+            sender_id: data.sender_id,
+            receiver_id: data.receiver_id,
+            message: data.message,
+            created_at: data.created_at,
+          });
+          renderMessages();
+        }
+      };
+      
+      chatWebSocket.onerror = (error) => {
+        console.error('Chat WebSocket error:', error);
+      };
+      
+      chatWebSocket.onclose = () => {
+        console.log('Chat WebSocket disconnected');
+        chatWebSocket = null;
+      };
+    }
+
+    function closeConversation() {
+      // Close WebSocket connections
+      if (chatWebSocket) {
+        chatWebSocket.close();
+        chatWebSocket = null;
+      }
+      if (videoWebSocket) {
+        videoWebSocket.close();
+        videoWebSocket = null;
+      }
+      
+      currentConversationId = null;
+      currentConnectionId = null;
+      currentOtherUserId = null;
+      currentThreadMessages = [];
+      document.getElementById('messagesChatHeader').classList.add('hidden');
+      document.getElementById('messagesReplyWrap').classList.add('hidden');
+      document.getElementById('messagesThread').classList.add('hidden');
+      document.getElementById('messagesThread').innerHTML = '';
+      document.getElementById('messagesChatPlaceholder').classList.remove('hidden');
+      loadConversations();
+    }
+    document.getElementById('btnMessagesBack').onclick = closeConversation;
+
+    document.getElementById('formMessageReply').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('inputMessageReply');
+      const text = (input.value || '').trim();
+      if (!text || !currentConversationId) return;
+      
+      // If connection is active, use WebSocket
+      if (currentConnectionId && chatWebSocket && chatWebSocket.readyState === WebSocket.OPEN) {
+        chatWebSocket.send(JSON.stringify({
+          type: 'send_message',
+          message: text,
+        }));
+        input.value = '';
+        return;
+      }
+      
+      // Fallback to REST API
+      if (currentThreadMessages.length === 0) return;
+      const lastMsg = currentThreadMessages[currentThreadMessages.length - 1];
+      try {
+        const reply = await api('POST', '/roommate-match/messages/reply', { message_id: lastMsg.id, message: text });
+        input.value = '';
+        currentThreadMessages.push(reply);
+        renderMessages();
+        loadConversations();
+      } catch (err) { alert(err.message || 'Failed to send message'); }
+    };
+    
+    // Video Call functionality
+    let localStream = null;
+    let remoteStream = null;
+    let peerConnection = null;
+    let isCallActive = false;
+    let isCallInitiator = false;
+    
+    const configuration = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
+    };
+    
+    function connectVideoWebSocket(connectionId) {
+      if (videoWebSocket) return;
+      
+      const token = getToken();
+      if (!token) return;
+      
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/video/${connectionId}?token=${encodeURIComponent(token)}`;
+      
+      videoWebSocket = new WebSocket(wsUrl);
+      
+      videoWebSocket.onopen = () => {
+        console.log('Video WebSocket connected');
+      };
+      
+      videoWebSocket.onmessage = async (event) => {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'incoming_video_call') {
+          // Show incoming call modal
+          document.getElementById('incomingCallFrom').textContent = `From: ${data.from_user_name || 'User'}`;
+          document.getElementById('modalIncomingCall').classList.remove('hidden');
+        } else if (data.type === 'video_call_accepted') {
+          if (isCallInitiator) {
+            startVideoCall(true);
+          }
+        } else if (data.type === 'video_call_rejected') {
+          alert('Call rejected');
+          closeVideoCallModal();
+        } else if (data.type === 'webrtc_offer') {
+          await handleOffer(data.offer);
+        } else if (data.type === 'webrtc_answer') {
+          await handleAnswer(data.answer);
+        } else if (data.type === 'ice_candidate') {
+          await handleIceCandidate(data.candidate);
+        } else if (data.type === 'video_call_ended') {
+          closeVideoCallModal();
+        }
+      };
+      
+      videoWebSocket.onerror = (error) => {
+        console.error('Video WebSocket error:', error);
+      };
+      
+      videoWebSocket.onclose = () => {
+        console.log('Video WebSocket disconnected');
+        videoWebSocket = null;
+      };
+    }
+    
+    async function openVideoCallModal() {
+      const connId = currentConnectionId || currentConversationId;
+      if (!connId) {
+        alert('Open a conversation first');
+        return;
+      }
+      
+      connectVideoWebSocket(connId);
+      isCallInitiator = true;
+      
+      // Request video call
+      if (videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+        videoWebSocket.send(JSON.stringify({
+          type: 'request_video_call',
+        }));
+      }
+      
+      document.getElementById('modalVideoCall').classList.remove('hidden');
+      document.getElementById('callStatusText').textContent = 'Calling...';
+      
+      // Start local video
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById('localVideo').srcObject = localStream;
+      } catch (e) {
+        alert('Failed to access camera/microphone: ' + e.message);
+        closeVideoCallModal();
+      }
+    }
+    
+    async function startVideoCall(isInitiator) {
+      isCallActive = true;
+      document.getElementById('callStatusText').textContent = 'Call connected';
+      
+      peerConnection = new RTCPeerConnection(configuration);
+      
+      // Add local stream tracks
+      if (localStream) {
+        localStream.getTracks().forEach(track => {
+          peerConnection.addTrack(track, localStream);
+        });
+      }
+      
+      // Handle remote stream
+      peerConnection.ontrack = (event) => {
+        remoteStream = event.streams[0];
+        document.getElementById('remoteVideo').srcObject = remoteStream;
+      };
+      
+      // Handle ICE candidates
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate && videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+          videoWebSocket.send(JSON.stringify({
+            type: 'ice_candidate',
+            candidate: event.candidate,
+          }));
+        }
+      };
+      
+      if (isInitiator) {
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+        
+        if (videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+          videoWebSocket.send(JSON.stringify({
+            type: 'webrtc_offer',
+            offer: offer,
+          }));
+        }
+      }
+    }
+    
+    async function handleOffer(offer) {
+      if (!peerConnection) {
+        await startVideoCall(false);
+      }
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+      
+      if (videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+        videoWebSocket.send(JSON.stringify({
+          type: 'webrtc_answer',
+          answer: answer,
+        }));
+      }
+    }
+    
+    async function handleAnswer(answer) {
+      if (peerConnection) {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+      }
+    }
+    
+    async function handleIceCandidate(candidate) {
+      if (peerConnection) {
+        await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+      }
+    }
+    
+    function closeVideoCallModal() {
+      isCallActive = false;
+      isCallInitiator = false;
+      
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+      
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+      
+      document.getElementById('localVideo').srcObject = null;
+      document.getElementById('remoteVideo').srcObject = null;
+      document.getElementById('modalVideoCall').classList.add('hidden');
+      document.getElementById('modalIncomingCall').classList.add('hidden');
+      
+      if (videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+        videoWebSocket.send(JSON.stringify({
+          type: 'end_video_call',
+        }));
+      }
+    }
+    
+    document.getElementById('btnEndCall').onclick = closeVideoCallModal;
+    document.getElementById('btnRejectCall').onclick = () => {
+      if (videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+        videoWebSocket.send(JSON.stringify({
+          type: 'reject_video_call',
+        }));
+      }
+      document.getElementById('modalIncomingCall').classList.add('hidden');
+    };
+    
+    document.getElementById('btnAcceptCall').onclick = async () => {
+      document.getElementById('modalIncomingCall').classList.add('hidden');
+      document.getElementById('modalVideoCall').classList.remove('hidden');
+      
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById('localVideo').srcObject = localStream;
+      } catch (e) {
+        alert('Failed to access camera/microphone: ' + e.message);
+        closeVideoCallModal();
+        return;
+      }
+      
+      if (videoWebSocket && videoWebSocket.readyState === WebSocket.OPEN) {
+        videoWebSocket.send(JSON.stringify({
+          type: 'accept_video_call',
+        }));
+      }
+      
+      await startVideoCall(false);
+    };
+    
+    document.getElementById('btnToggleMic').onclick = () => {
+      if (localStream) {
+        const audioTracks = localStream.getAudioTracks();
+        audioTracks.forEach(track => {
+          track.enabled = !track.enabled;
+          document.getElementById('micIcon').setAttribute('data-lucide', track.enabled ? 'mic' : 'mic-off');
+          lucide.createIcons();
+        });
+      }
+    };
+    
+    document.getElementById('btnToggleCamera').onclick = () => {
+      if (localStream) {
+        const videoTracks = localStream.getVideoTracks();
+        videoTracks.forEach(track => {
+          track.enabled = !track.enabled;
+          document.getElementById('cameraIcon').setAttribute('data-lucide', track.enabled ? 'video' : 'video-off');
+          lucide.createIcons();
+        });
+      }
+    };
+    
+    // Video Call button handler - always available in messages
+    const btnVideoCall = document.getElementById('btnVideoCall');
+    if (btnVideoCall) {
+      btnVideoCall.onclick = () => {
+        if (!currentConnectionId && !currentConversationId) {
+          alert('Open a conversation first');
+          return;
+        }
+        // Ensure video WebSocket is connected
+        const connId = currentConnectionId || currentConversationId;
+        if (!videoWebSocket || videoWebSocket.readyState !== WebSocket.OPEN) {
+          connectVideoWebSocket(connId);
+        }
+        openVideoCallModal();
+      };
+    }
+
+    document.querySelectorAll('input[name="has_room"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        document.getElementById('roomDetailsSection').classList.toggle('hidden', radio.value !== 'true');
+      });
+    });
+    document.getElementById('hasRoomTrue').addEventListener('change', () => document.getElementById('roomDetailsSection').classList.remove('hidden'));
+    document.getElementById('hasRoomFalse').addEventListener('change', () => document.getElementById('roomDetailsSection').classList.add('hidden'));
+
+    document.getElementById('createProfileForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const hasRoom = fd.get('has_room') === 'true';
+      const body = {
+        name: fd.get('name'),
+        city: fd.get('city'),
+        has_room: hasRoom,
+        room_address: hasRoom ? (fd.get('room_address') || null) : null,
+        room_rent: hasRoom && fd.get('room_rent') ? parseFloat(fd.get('room_rent')) : null,
+        room_type: hasRoom ? (fd.get('room_type') || null) : null,
+        room_amenities: hasRoom ? (fd.get('room_amenities') || '').split(',').map(s => s.trim()).filter(Boolean) : [],
+        room_description: hasRoom ? (fd.get('room_description') || null) : null,
+        age: fd.get('age') ? parseInt(fd.get('age')) : null,
+        budget_min: fd.get('budget_min') ? parseFloat(fd.get('budget_min')) : null,
+        budget_max: fd.get('budget_max') ? parseFloat(fd.get('budget_max')) : null,
+        sleep_schedule: fd.get('sleep_schedule') || null,
+        food_habit: fd.get('food_habit') || null,
+        cleanliness: fd.get('cleanliness') || null,
+        work_hours: fd.get('work_hours') || null,
+        music_preference: fd.get('music_preference') || null,
+        smoking: fd.get('smoking') === 'on',
+        drinking: fd.get('drinking') === 'on',
+        personality: (fd.get('personality') || '').split(',').map(s => s.trim()).filter(Boolean),
+        interests: (fd.get('interests') || '').split(',').map(s => s.trim()).filter(Boolean),
+      };
+      try {
+        const profile = await fetchMyProfile();
+        if (profile) {
+          await api('PUT', '/roommates/me', { ...profile, ...body });
+        } else {
+          await api('POST', '/roommates', body);
+        }
+        document.getElementById('createProfileSection').classList.add('hidden');
+        myProfile = await fetchMyProfile();
+        loadRooms();
+        const activePanel = document.querySelector('.panel:not(.hidden)');
+        if (activePanel && activePanel.id === 'panelFindRoom') loadRooms();
+      } catch (err) {
+        alert(err.message || 'Failed to save profile');
+      }
+    };
+
+    if (!tabParam || tabParam === 'postRoom') loadMyPostedRooms();
+  </script>
+</body>
+</html>

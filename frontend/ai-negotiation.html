@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Negotiation – RoomiAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar - IDENTICAL on all pages -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="dashboard.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="dashboard.html" class="navbar-link">
+          <i data-lucide="layout-dashboard" style="width: 16px; height: 16px;"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="properties.html" class="navbar-link">
+          <i data-lucide="building" style="width: 16px; height: 16px;"></i>
+          <span>Properties</span>
+        </a>
+        <a href="ai-negotiation.html" class="navbar-link active">
+          <i data-lucide="message-square" style="width: 16px; height: 16px;"></i>
+          <span>Negotiation</span>
+        </a>
+        <a href="roommate-match.html" class="navbar-link">
+          <i data-lucide="users" style="width: 16px; height: 16px;"></i>
+          <span>Roommate Match</span>
+        </a>
+        <a href="relocation.html" class="navbar-link">
+          <i data-lucide="truck" style="width: 16px; height: 16px;"></i>
+          <span>Relocation</span>
+        </a>
+        <a href="chatbot.html" class="navbar-link">
+          <i data-lucide="bot" style="width: 16px; height: 16px;"></i>
+          <span>Chatbot</span>
+        </a>
+        <button type="button" id="logout" class="navbar-link" style="color: var(--color-danger);">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container container-sm" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl);">
+    <h1 style="margin-bottom: var(--spacing-sm);">Cognitive Rent Negotiation Engine (CRNE)</h1>
+    <p style="color: var(--color-text-secondary); margin-bottom: var(--spacing-xl);">
+      Start negotiation on a property; the AI will counter as the landlord.
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+      <div class="card">
+        <label class="form-label">Select property</label>
+        <select id="propertySelect" class="form-select">
+          <option value="">Loading…</option>
+        </select>
+      </div>
+      <div style="display: flex; align-items: flex-end;">
+        <button id="startBtn" class="btn btn-primary">Start negotiation</button>
+      </div>
+    </div>
+
+    <div id="negotiationPanel" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md);">
+        <span>Listed: <strong id="listedPrice"></strong></span>
+        <span>Status: <strong id="negStatus"></strong></span>
+      </div>
+      <div id="history" style="display: flex; flex-direction: column; gap: var(--spacing-md); max-height: 320px; overflow-y: auto; margin-bottom: var(--spacing-md);"></div>
+      <div id="respondSection" class="hidden">
+        <button id="respondBtn" class="btn btn-primary">Get landlord counter-offer</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    lucide.createIcons();
+    if (!redirectIfNotLoggedIn()) void 0;
+    document.getElementById('logout').onclick = () => { clearToken(); window.location.href = 'index.html'; };
+    const propertySelect = document.getElementById('propertySelect');
+    const startBtn = document.getElementById('startBtn');
+    const negotiationPanel = document.getElementById('negotiationPanel');
+    const history = document.getElementById('history');
+    const listedPrice = document.getElementById('listedPrice');
+    const negStatus = document.getElementById('negStatus');
+    const respondSection = document.getElementById('respondSection');
+    const respondBtn = document.getElementById('respondBtn');
+
+    let properties = [];
+    let currentNeg = null;
+
+    async function loadProperties() {
+      const params = new URLSearchParams(window.location.search);
+      const prefId = params.get('property_id');
+      properties = await api('GET', '/properties?limit=50');
+      propertySelect.innerHTML = '<option value="">Choose a property</option>' + properties.map(p => 
+        `<option value="${p.id}" ${p.id === prefId ? 'selected' : ''}>${p.title} – ${formatPrice(p.price)}</option>`
+      ).join('');
+    }
+
+    startBtn.onclick = async () => {
+      const pid = propertySelect.value;
+      if (!pid) return;
+      try {
+        currentNeg = await api('POST', '/ai-negotiation/start', { property_id: pid });
+        negotiationPanel.classList.remove('hidden');
+        listedPrice.textContent = formatPrice(currentNeg.listed_price);
+        negStatus.textContent = currentNeg.status;
+        renderHistory();
+        respondSection.classList.toggle('hidden', currentNeg.status !== 'ongoing');
+      } catch (e) {
+        alert(e.message || 'Failed to start negotiation');
+      }
+    };
+
+    function renderHistory() {
+      const h = currentNeg?.history || [];
+      history.innerHTML = h.map(msg => `
+        <div style="padding: var(--spacing-md); border-radius: var(--radius-lg); ${msg.role === 'tenant' ? 'background: var(--color-primary-light); margin-left: var(--spacing-md);' : 'background: var(--color-bg-secondary); margin-right: var(--spacing-md);'}">
+          <div style="font-size: var(--font-size-xs); color: var(--color-text-secondary);">
+            ${msg.role} ${msg.offer != null ? '· ' + formatPrice(msg.offer) : ''}
+          </div>
+          <div style="color: var(--color-text-primary);">${msg.message || '-'}</div>
+        </div>
+      `).join('');
+    }
+
+    respondBtn.onclick = async () => {
+      if (!currentNeg || currentNeg.status !== 'ongoing') return;
+      try {
+        currentNeg = await api('POST', `/ai-negotiation/${currentNeg.id}/respond`, {});
+        negStatus.textContent = currentNeg.status;
+        renderHistory();
+        respondSection.classList.toggle('hidden', currentNeg.status !== 'ongoing');
+      } catch (e) {
+        alert(e.message || 'Failed to get counter-offer');
+      }
+    };
+
+    loadProperties();
+  </script>
+</body>
+</html>

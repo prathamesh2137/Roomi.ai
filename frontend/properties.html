@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Properties – RoomiAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar - IDENTICAL on all pages -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="dashboard.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="dashboard.html" class="navbar-link">
+          <i data-lucide="layout-dashboard" style="width: 16px; height: 16px;"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="properties.html" class="navbar-link active">
+          <i data-lucide="building" style="width: 16px; height: 16px;"></i>
+          <span>Properties</span>
+        </a>
+        <a href="ai-negotiation.html" class="navbar-link">
+          <i data-lucide="message-square" style="width: 16px; height: 16px;"></i>
+          <span>Negotiation</span>
+        </a>
+        <a href="roommate-match.html" class="navbar-link">
+          <i data-lucide="users" style="width: 16px; height: 16px;"></i>
+          <span>Roommate Match</span>
+        </a>
+        <a href="relocation.html" class="navbar-link">
+          <i data-lucide="truck" style="width: 16px; height: 16px;"></i>
+          <span>Relocation</span>
+        </a>
+        <a href="chatbot.html" class="navbar-link">
+          <i data-lucide="bot" style="width: 16px; height: 16px;"></i>
+          <span>Chatbot</span>
+        </a>
+        <button type="button" id="logout" class="navbar-link" style="color: var(--color-danger);">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl);">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-md); margin-bottom: var(--spacing-xl);">
+      <h1>Properties</h1>
+      <button type="button" id="btnAdd" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+        <span>Add property</span>
+      </button>
+    </div>
+
+    <div class="card" style="margin-bottom: var(--spacing-lg); display: flex; flex-wrap: wrap; gap: var(--spacing-md); align-items: center;">
+      <input type="text" id="filterCity" placeholder="City" class="form-input" style="width: 160px; flex: 0 0 auto;" />
+      <input type="number" id="filterMaxPrice" placeholder="Max price" class="form-input" style="width: 140px; flex: 0 0 auto;" />
+      <button type="button" id="btnFilter" class="btn btn-secondary">Filter</button>
+      <button type="button" id="btnClearFilter" class="btn btn-secondary">Clear</button>
+    </div>
+
+    <div id="list" class="grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--spacing-lg);">
+      Loading…
+    </div>
+  </main>
+
+  <!-- Modal: Create / Edit property -->
+  <div id="modal" class="modal-overlay hidden">
+    <div class="modal-content" style="padding: var(--spacing-xl);">
+      <h2 id="modalTitle" style="margin-bottom: var(--spacing-lg);">Add property</h2>
+      <form id="formProperty" style="display: flex; flex-direction: column; gap: var(--spacing-lg);">
+        <input type="hidden" id="formId" />
+        <div class="form-group">
+          <label class="form-label">Title *</label>
+          <input type="text" id="formTitle" required class="form-input" placeholder="e.g. 2 BHK in Koramangala" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">City *</label>
+          <input type="text" id="formCity" required class="form-input" placeholder="e.g. Bangalore" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Area</label>
+          <input type="text" id="formArea" class="form-input" placeholder="e.g. Koramangala" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Price (₹/month) *</label>
+          <input type="number" id="formPrice" required min="0" step="100" class="form-input" placeholder="25000" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md);">
+          <div class="form-group">
+            <label class="form-label">BHK</label>
+            <input type="number" id="formBhk" min="1" class="form-input" placeholder="2" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Type *</label>
+            <select id="formType" required class="form-select">
+              <option value="Flat">Flat</option>
+              <option value="PG">PG</option>
+              <option value="Hostel">Hostel</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Furnishing</label>
+          <select id="formFurnishing" class="form-select">
+            <option value="">—</option>
+            <option value="Furnished">Furnished</option>
+            <option value="Semi-Furnished">Semi-Furnished</option>
+            <option value="Unfurnished">Unfurnished</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="formDescription" rows="3" class="form-textarea" placeholder="Optional"></textarea>
+        </div>
+        <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-md);">
+          <button type="submit" id="btnSubmit" class="btn btn-primary">Save</button>
+          <button type="button" id="btnCancel" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    lucide.createIcons();
+    if (!redirectIfNotLoggedIn()) void 0;
+    document.getElementById('logout').onclick = () => { clearToken(); window.location.href = 'index.html'; };
+
+    const listEl = document.getElementById('list');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const form = document.getElementById('formProperty');
+    const formId = document.getElementById('formId');
+    const btnAdd = document.getElementById('btnAdd');
+    const btnCancel = document.getElementById('btnCancel');
+    const btnFilter = document.getElementById('btnFilter');
+    const btnClearFilter = document.getElementById('btnClearFilter');
+    const filterCity = document.getElementById('filterCity');
+    const filterMaxPrice = document.getElementById('filterMaxPrice');
+
+    function showModal(isEdit, property = null) {
+      modalTitle.textContent = isEdit ? 'Edit property' : 'Add property';
+      formId.value = property ? property.id : '';
+      document.getElementById('formTitle').value = property ? property.title : '';
+      document.getElementById('formCity').value = property ? property.city : '';
+      document.getElementById('formArea').value = property ? property.area || '' : '';
+      document.getElementById('formPrice').value = property ? property.price : '';
+      document.getElementById('formBhk').value = property ? property.bhk || '' : '';
+      document.getElementById('formType').value = property ? property.type : 'Flat';
+      document.getElementById('formFurnishing').value = property ? property.furnishing || '' : '';
+      document.getElementById('formDescription').value = property ? property.description || '' : '';
+      modal.classList.remove('hidden');
+    }
+
+    function hideModal() {
+      modal.classList.add('hidden');
+    }
+
+    btnAdd.onclick = () => showModal(false);
+    btnCancel.onclick = hideModal;
+    modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(); });
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const id = formId.value.trim();
+      const payload = {
+        title: document.getElementById('formTitle').value.trim(),
+        city: document.getElementById('formCity').value.trim(),
+        area: document.getElementById('formArea').value.trim() || null,
+        price: parseFloat(document.getElementById('formPrice').value),
+        bhk: document.getElementById('formBhk').value ? parseInt(document.getElementById('formBhk').value) : null,
+        type: document.getElementById('formType').value,
+        furnishing: document.getElementById('formFurnishing').value || null,
+        description: document.getElementById('formDescription').value.trim() || null,
+        amenities: [],
+      };
+      try {
+        if (id) {
+          await api('PUT', `/properties/${id}`, payload);
+        } else {
+          await api('POST', '/properties', payload);
+        }
+        hideModal();
+        loadList();
+      } catch (err) {
+        alert(err.message || 'Failed to save');
+      }
+    };
+
+    function escapeHtml(s) {
+      if (s == null) return '';
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    btnFilter.onclick = loadList;
+    btnClearFilter.onclick = () => {
+      filterCity.value = '';
+      filterMaxPrice.value = '';
+      loadList();
+    };
+
+    let currentUserId = null;
+    async function loadCurrentUser() {
+      try {
+        const me = await api('GET', '/auth/me');
+        currentUserId = me ? me.id : null;
+      } catch (_) {
+        currentUserId = null;
+      }
+    }
+
+    async function loadList() {
+      let path = '/properties?limit=50';
+      if (filterCity.value.trim()) path += '&city=' + encodeURIComponent(filterCity.value.trim());
+      if (filterMaxPrice.value) path += '&max_price=' + encodeURIComponent(filterMaxPrice.value);
+      try {
+        const items = await api('GET', path);
+        if (!items || items.length === 0) {
+          listEl.innerHTML = '<p style="grid-column: 1 / -1; color: var(--color-text-secondary);">No properties found. Click "Add property" to create one.</p>';
+          return;
+        }
+        const isOwner = (p) => currentUserId && p.owner_id === currentUserId;
+        listEl.innerHTML = items.map(p => {
+          const showEditDelete = isOwner(p);
+          return `
+          <div class="card card-hover">
+            <h3 style="margin-bottom: var(--spacing-xs);">${escapeHtml(p.title)}</h3>
+            <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-sm);">
+              ${escapeHtml(p.city)}${p.area ? ' · ' + escapeHtml(p.area) : ''}
+            </p>
+            <p style="color: var(--color-primary); font-weight: var(--font-weight-semibold); margin-bottom: var(--spacing-md);">
+              ${formatPrice(p.price)}/mo
+            </p>
+            <p style="font-size: var(--font-size-sm); color: var(--color-text-muted); margin-bottom: var(--spacing-md);">
+              ${p.type}${p.bhk ? ' · ' + p.bhk + ' BHK' : ''} ${p.furnishing ? ' · ' + p.furnishing : ''}
+            </p>
+            <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: var(--spacing-sm);">
+              <a href="ai-negotiation.html?property_id=${p.id}" class="btn btn-primary btn-sm">Negotiate</a>
+              ${showEditDelete ? `
+              <button type="button" class="btnEdit btn btn-secondary btn-sm" data-id="${p.id}">Edit</button>
+              <button type="button" class="btnDelete btn btn-danger btn-sm" data-id="${p.id}">Delete</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        }).join('');
+
+        listEl.querySelectorAll('.btnEdit').forEach(btn => {
+          btn.onclick = async () => {
+            try {
+              const prop = await api('GET', '/properties/' + btn.dataset.id);
+              showModal(true, prop);
+            } catch (err) {
+              alert(err.message || 'Not found or not authorized');
+            }
+          };
+        });
+        listEl.querySelectorAll('.btnDelete').forEach(btn => {
+          btn.onclick = async () => {
+            if (!confirm('Delete this property?')) return;
+            try {
+              await api('DELETE', '/properties/' + btn.dataset.id);
+              loadList();
+            } catch (err) {
+              alert(err.message || 'Delete failed (maybe not owner)');
+            }
+          };
+        });
+        lucide.createIcons();
+      } catch (err) {
+        listEl.innerHTML = '<p style="grid-column: 1 / -1; color: var(--color-danger);">' + escapeHtml(err.message || 'Failed to load') + '</p>';
+      }
+    }
+
+    (async () => {
+      await loadCurrentUser();
+      loadList();
+    })();
+  </script>
+</body>
+</html>

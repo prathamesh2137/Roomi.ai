@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Call – RoomiAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar - IDENTICAL on all pages -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="dashboard.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="roommate-match.html?tab=matches" class="navbar-link">
+          <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+          <span>Back to matches</span>
+        </a>
+        <button type="button" id="logout" class="navbar-link" style="color: var(--color-danger);">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container container-sm" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl); text-align: center;">
+    <h1 style="margin-bottom: var(--spacing-md);">Roommate Video Call</h1>
+    <p style="color: var(--color-text-secondary); margin-bottom: var(--spacing-lg);">
+      WebRTC video call unlocks after you match. Create a room and share the link with your match.
+    </p>
+    <div id="roomSection" class="card" style="margin-bottom: var(--spacing-lg);">
+      <label class="form-label">Match ID (from My matches)</label>
+      <input type="text" id="matchId" placeholder="Paste match ID" class="form-input" style="max-width: 320px; margin: 0 auto var(--spacing-md);" />
+      <button id="createRoom" class="btn btn-primary">Create room</button>
+    </div>
+    <div id="callSection" class="hidden">
+      <div class="grid grid-cols-2 gap-4 max-w-2xl mx-auto mb-4">
+        <div class="aspect-video rounded-xl bg-slate-800 overflow-hidden">
+          <video id="localVideo" autoplay muted playsinline class="w-full h-full object-cover"></video>
+        </div>
+        <div class="aspect-video rounded-xl bg-slate-800 overflow-hidden">
+          <video id="remoteVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+        </div>
+      </div>
+      <p class="text-slate-400 text-sm">MVP: Full WebRTC requires signaling server (Socket.IO). Use this page to create a room; peer connection can be wired to your signaling backend.</p>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    lucide.createIcons();
+    if (!redirectIfNotLoggedIn()) void 0;
+    document.getElementById('logout').onclick = () => { clearToken(); window.location.href = 'index.html'; };
+    const matchIdInput = document.getElementById('matchId');
+    const createRoom = document.getElementById('createRoom');
+    const roomSection = document.getElementById('roomSection');
+    const callSection = document.getElementById('callSection');
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+
+    const url = new URL(window.location.href);
+    const matchId = url.searchParams.get('match_id');
+    if (matchId) matchIdInput.value = matchId;
+
+    createRoom.onclick = async () => {
+      const mid = matchIdInput.value.trim();
+      if (!mid) { alert('Enter match ID'); return; }
+      try {
+        const room = await api('POST', '/video-call/room?match_id=' + encodeURIComponent(mid));
+        alert('Room created: ' + (room.room_id || room.match_id) + '. In production, connect via WebRTC + signaling.');
+        roomSection.classList.add('hidden');
+        callSection.classList.remove('hidden');
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          localVideo.srcObject = stream;
+        }
+      } catch (e) {
+        alert(e.message || 'Failed to create room');
+      }
+    };
+  </script>
+</body>
+</html>

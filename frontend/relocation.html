@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relocation – RoomiAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar - IDENTICAL on all pages -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="dashboard.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="dashboard.html" class="navbar-link">
+          <i data-lucide="layout-dashboard" style="width: 16px; height: 16px;"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="properties.html" class="navbar-link">
+          <i data-lucide="building" style="width: 16px; height: 16px;"></i>
+          <span>Properties</span>
+        </a>
+        <a href="ai-negotiation.html" class="navbar-link">
+          <i data-lucide="message-square" style="width: 16px; height: 16px;"></i>
+          <span>Negotiation</span>
+        </a>
+        <a href="roommate-match.html" class="navbar-link">
+          <i data-lucide="users" style="width: 16px; height: 16px;"></i>
+          <span>Roommate Match</span>
+        </a>
+        <a href="relocation.html" class="navbar-link active">
+          <i data-lucide="truck" style="width: 16px; height: 16px;"></i>
+          <span>Relocation</span>
+        </a>
+        <a href="chatbot.html" class="navbar-link">
+          <i data-lucide="bot" style="width: 16px; height: 16px;"></i>
+          <span>Chatbot</span>
+        </a>
+        <button type="button" id="logout" class="navbar-link" style="color: var(--color-danger);">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container container-sm" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl);">
+    <h1 style="margin-bottom: var(--spacing-sm);">Smart Relocation Intelligence (SRI)</h1>
+    <p style="color: var(--color-text-secondary); margin-bottom: var(--spacing-xl);">
+      Get cost estimate and book relocation. Route optimization and scheduling.
+    </p>
+
+    <div class="card" style="margin-bottom: var(--spacing-lg);">
+      <h2 style="margin-bottom: var(--spacing-md);">Cost estimate</h2>
+      <div style="display: flex; flex-direction: column; gap: var(--spacing-md);">
+        <div class="form-group">
+          <label class="form-label">Pickup address</label>
+          <input type="text" id="pickup" placeholder="Full address" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Drop address</label>
+          <input type="text" id="drop" placeholder="Full address" class="form-input" />
+        </div>
+        <button id="estimateBtn" class="btn btn-primary">Get estimate</button>
+      </div>
+      <div id="estimateResult" class="card card-sm hidden" style="margin-top: var(--spacing-md);">
+        <div style="font-weight: var(--font-weight-medium); color: var(--color-primary);" id="estCost"></div>
+        <div style="font-size: var(--font-size-sm); color: var(--color-text-secondary);" id="estDist"></div>
+      </div>
+    </div>
+
+    <div class="glass p-6 rounded-2xl">
+      <h2 class="text-lg font-semibold mb-4">Book relocation</h2>
+      <p class="text-slate-400 text-sm mb-4">Same addresses as above. Click Book to create order.</p>
+      <button id="bookBtn" class="px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 font-medium transition">Book relocation</button>
+      <div id="orderResult" class="mt-4 p-4 rounded-xl bg-slate-800/50 hidden">
+        <p class="text-slate-200">Order created. <span id="orderId"></span></p>
+      </div>
+    </div>
+
+    <div class="mt-8">
+      <h2 class="text-lg font-semibold mb-4">My orders</h2>
+      <div id="ordersList" class="space-y-2 text-slate-400">Loading…</div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    lucide.createIcons();
+    if (!redirectIfNotLoggedIn()) void 0;
+    document.getElementById('logout').onclick = () => { clearToken(); window.location.href = 'index.html'; };
+    const pickup = document.getElementById('pickup');
+    const drop = document.getElementById('drop');
+    const estimateBtn = document.getElementById('estimateBtn');
+    const estimateResult = document.getElementById('estimateResult');
+    const estCost = document.getElementById('estCost');
+    const estDist = document.getElementById('estDist');
+    const bookBtn = document.getElementById('bookBtn');
+    const orderResult = document.getElementById('orderResult');
+    const orderId = document.getElementById('orderId');
+    const ordersList = document.getElementById('ordersList');
+
+    estimateBtn.onclick = async () => {
+      const pu = pickup.value.trim();
+      const dr = drop.value.trim();
+      if (!pu || !dr) { alert('Enter both addresses'); return; }
+      try {
+        const res = await api('POST', '/relocation-intelligence/estimate', { pickup_address: pu, drop_address: dr });
+        estCost.textContent = 'Estimated cost: ' + formatPrice(res.estimated_cost);
+        estDist.textContent = 'Distance: ' + (res.distance_km || '–') + ' km';
+        estimateResult.classList.remove('hidden');
+      } catch (e) {
+        alert(e.message || 'Estimate failed');
+      }
+    };
+
+    bookBtn.onclick = async () => {
+      const pu = pickup.value.trim();
+      const dr = drop.value.trim();
+      if (!pu || !dr) { alert('Enter both addresses'); return; }
+      try {
+        const order = await api('POST', '/relocation-intelligence/order', { pickup_address: pu, drop_address: dr });
+        orderId.textContent = order.id;
+        orderResult.classList.remove('hidden');
+        loadOrders();
+      } catch (e) {
+        alert(e.message || 'Booking failed');
+      }
+    };
+
+    async function loadOrders() {
+      try {
+        const list = await api('GET', '/relocation-intelligence/orders');
+        if (!list || list.length === 0) { ordersList.innerHTML = 'No orders yet.'; return; }
+        ordersList.innerHTML = list.map(o => `
+          <div class="p-3 rounded-xl bg-slate-800/50">
+            ${o.pickup_address} → ${o.drop_address}<br/>
+            <span class="text-sm">${formatPrice(o.estimated_cost)} · ${o.status}</span>
+          </div>
+        `).join('');
+      } catch (e) {
+        ordersList.innerHTML = 'Could not load orders.';
+      }
+    }
+    loadOrders();
+  </script>
+</body>
+</html>

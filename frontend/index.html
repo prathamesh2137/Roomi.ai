@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoomiAI – Cognitive Housing Intelligence System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="index.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="login.html" class="navbar-link">Log in</a>
+        <a href="register.html" class="navbar-link btn btn-primary">Sign up</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" style="padding-top: var(--spacing-2xl); padding-bottom: var(--spacing-2xl);">
+    <!-- Hero Section -->
+    <section style="text-align: center; padding: var(--spacing-2xl) 0;">
+      <h1 style="font-size: var(--font-size-4xl); margin-bottom: var(--spacing-lg);">
+        Cognitive Housing Intelligence System
+      </h1>
+      <p style="font-size: var(--font-size-lg); color: var(--color-text-secondary); max-width: 700px; margin: 0 auto var(--spacing-xl);">
+        AI-powered rental negotiation, personality-based roommate matching, conversational assistant, and smart relocation—all in one platform.
+      </p>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-md);">
+        <a href="register.html" class="btn btn-primary btn-lg">Get started</a>
+        <a href="login.html" class="btn btn-secondary btn-lg">Log in</a>
+      </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="grid grid-cols-1" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-lg); margin-top: var(--spacing-2xl);">
+      <div class="card card-hover">
+        <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--color-primary-light); display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md);">
+          <i data-lucide="message-square" style="width: 24px; height: 24px; color: var(--color-primary);"></i>
+        </div>
+        <h3 style="margin-bottom: var(--spacing-sm);">AI Rent Negotiation</h3>
+        <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0;">
+          Cognitive Rent Negotiation Engine—fair price prediction and counter-offers.
+        </p>
+      </div>
+      
+      <div class="card card-hover">
+        <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: #f5f3ff; display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md);">
+          <i data-lucide="users" style="width: 24px; height: 24px; color: #6d28d9;"></i>
+        </div>
+        <h3 style="margin-bottom: var(--spacing-sm);">Vibe Matching</h3>
+        <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0;">
+          Personality Graph Roommate Matching—compatibility score 0–100.
+        </p>
+      </div>
+      
+      <div class="card card-hover">
+        <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: #fdf4ff; display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md);">
+          <i data-lucide="bot" style="width: 24px; height: 24px; color: #c026d3;"></i>
+        </div>
+        <h3 style="margin-bottom: var(--spacing-sm);">Conversational Assistant</h3>
+        <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0;">
+          Context-aware housing bot—search, recommend, and decide via chat.
+        </p>
+      </div>
+      
+      <div class="card card-hover">
+        <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: #ecfeff; display: flex; align-items: center; justify-content: center; margin-bottom: var(--spacing-md);">
+          <i data-lucide="truck" style="width: 24px; height: 24px; color: #0891b2;"></i>
+        </div>
+        <h3 style="margin-bottom: var(--spacing-sm);">Smart Relocation</h3>
+        <p style="font-size: var(--font-size-sm); color: var(--color-text-secondary); margin: 0;">
+          Route optimization, cost prediction, and scheduling.
+        </p>
+      </div>
+    </section>
+
+    <section style="text-align: center; padding: var(--spacing-2xl) 0; color: var(--color-text-muted); font-size: var(--font-size-sm);">
+      <p>RoomiAI CHIS – Research & Patent-pending. © All rights reserved.</p>
+    </section>
+  </main>
+
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>

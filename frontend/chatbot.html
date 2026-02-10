@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHI-Bot – RoomiAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Global Navbar - IDENTICAL on all pages -->
+  <nav class="navbar">
+    <div class="navbar-container">
+      <a href="dashboard.html" class="navbar-brand">
+        <i data-lucide="home" style="width: 24px; height: 24px;"></i>
+        <span>RoomiAI</span>
+      </a>
+      <div class="navbar-links">
+        <a href="dashboard.html" class="navbar-link">
+          <i data-lucide="layout-dashboard" style="width: 16px; height: 16px;"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="properties.html" class="navbar-link">
+          <i data-lucide="building" style="width: 16px; height: 16px;"></i>
+          <span>Properties</span>
+        </a>
+        <a href="ai-negotiation.html" class="navbar-link">
+          <i data-lucide="message-square" style="width: 16px; height: 16px;"></i>
+          <span>Negotiation</span>
+        </a>
+        <a href="roommate-match.html" class="navbar-link">
+          <i data-lucide="users" style="width: 16px; height: 16px;"></i>
+          <span>Roommate Match</span>
+        </a>
+        <a href="relocation.html" class="navbar-link">
+          <i data-lucide="truck" style="width: 16px; height: 16px;"></i>
+          <span>Relocation</span>
+        </a>
+        <a href="chatbot.html" class="navbar-link active">
+          <i data-lucide="bot" style="width: 16px; height: 16px;"></i>
+          <span>Chatbot</span>
+        </a>
+        <button type="button" id="logout" class="navbar-link" style="color: var(--color-danger);">
+          <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container container-sm" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl);">
+    <h1 style="margin-bottom: var(--spacing-sm);">Conversational Housing Intelligence Bot (CHI-Bot)</h1>
+    <p style="color: var(--color-text-secondary); margin-bottom: var(--spacing-lg);">
+      Ask for properties, roommates, negotiation help, or relocation. Context-aware responses.
+    </p>
+
+    <div class="card" style="display: flex; flex-direction: column; height: 480px;">
+      <div id="chatMessages" style="flex: 1; overflow-y: auto; padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-md);">
+        <div style="padding: var(--spacing-md); max-width: 85%; border-radius: var(--radius-lg); background: var(--color-bg-secondary); color: var(--color-text-primary);">
+          Hello! I'm CHI-Bot. You can ask me to find properties, match roommates, negotiate rent, or plan relocation. How can I help?
+        </div>
+      </div>
+      <div style="padding: var(--spacing-md); border-top: 1px solid var(--color-border);">
+        <form id="chatForm" style="display: flex; gap: var(--spacing-sm);">
+          <input type="text" id="userInput" placeholder="Type a message…" class="form-input" style="flex: 1;" autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="recsBox" class="card hidden" style="margin-top: var(--spacing-md);">
+      <h3 style="font-weight: var(--font-weight-medium); margin-bottom: var(--spacing-sm);">Recommendations</h3>
+      <div id="recsList" style="display: flex; flex-direction: column; gap: var(--spacing-sm); font-size: var(--font-size-sm); color: var(--color-text-primary);"></div>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    lucide.createIcons();
+    if (!redirectIfNotLoggedIn()) void 0;
+    document.getElementById('logout').onclick = () => { clearToken(); window.location.href = 'index.html'; };
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const userInput = document.getElementById('userInput');
+    const recsBox = document.getElementById('recsBox');
+    const recsList = document.getElementById('recsList');
+
+    chatForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text) return;
+      chatMessages.innerHTML += `<div style="padding: var(--spacing-md); max-width: 85%; margin-left: auto; border-radius: var(--radius-lg); background: var(--color-primary); color: var(--color-text-inverse);">${escapeHtml(text)}</div>`;
+      userInput.value = '';
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      recsBox.classList.add('hidden');
+
+      try {
+        const res = await api('POST', '/chatbot', { message: text });
+        chatMessages.innerHTML += `<div style="padding: var(--spacing-md); max-width: 85%; border-radius: var(--radius-lg); background: var(--color-bg-secondary); color: var(--color-text-primary);">${escapeHtml(res.reply)}</div>`;
+        if (res.recommendations && res.recommendations.length) {
+          recsList.innerHTML = res.recommendations.map(r => 
+            `<a href="ai-negotiation.html?property_id=${r.id}" class="block text-indigo-400 hover:underline">${r.title} – ${formatPrice(r.price)} · ${r.city}</a>`
+          ).join('');
+          recsBox.classList.remove('hidden');
+        }
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      } catch (e) {
+        chatMessages.innerHTML += `<div style="padding: var(--spacing-md); max-width: 85%; border-radius: var(--radius-lg); background: var(--color-bg-secondary); color: var(--color-danger);">Error: ${escapeHtml(e.message)}</div>`;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    };
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
